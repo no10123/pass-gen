@@ -1,0 +1,10 @@
+Notes:
+┌─┐
+│ │
+└─┘
+├
+┤
+┬
+┴
+┼
+shutil.get_terminal_size() # .colunms .lines
