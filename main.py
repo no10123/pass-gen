@@ -1,8 +1,11 @@
-import random, os, math
+import random, os, math, pyperclip
 
 pools = {"a-z":"qwertyuiopasdfghjklzxcvbnm","A-Z":"QWERTYUIOPASDFGHJKLZXCVBNM","num":"1234567890","special":"!@#$%^&*()_+-=~`,./<>?:;}{[]|\\' "}
 pools["special"] += '"'
 pools["all_chars"] = pools["a-z"] + pools["A-Z"] + pools["num"] + pools["special"]
+
+def copy(n:str) -> None:
+    pyperclip.copy(n)
 
 def gen_password(length:int|list[int], pool:list[str]|str|None=None, qty:int|None = None, lpm:int=0) -> list[str]:
     p = ""
@@ -38,47 +41,26 @@ def repl():
     v_pool = pools["all_chars"]
     v_qty = 1
     v_lpm = 0
+    last_pass = None
     while True:
-        i = input("> ").lower()
+        i = input("> ")
 
         if i.startswith(("g","generate")):
-            parts = i.split(" ")
-            if len(parts) == 1:
-                print("\n".join(gen_password(v_length,v_pool,v_qty,v_lpm)))
-            elif len(parts) == 2:
-                try:
-                    print("\n".join(gen_password(int(parts[1]),v_pool,v_qty,v_lpm)))
-                except ValueError:
-                    print("non int input val.")
-            elif len(parts) == 3:
-                if parts[1] in ["*","_"]:
-                    parts[1] = str(v_length)
-                try:
-                    print("\n".join(gen_password(int(parts[1]),pools.get(parts[2],parts[2]),v_qty,v_lpm)))
-                except ValueError:
-                    print("non int input val.")
-            elif len(parts) == 4:
-                if parts[1] in ["*","_"]:
-                    parts[1] = str(v_length)
-                if parts[2] in ["*","_"]:
-                    parts[2] = str(v_pool)
-                try:
-                    print("\n".join(gen_password(int(parts[1]),pools.get(parts[2],parts[2]),int(parts[3]),v_lpm)))
-                except ValueError:
-                    print("non int input val.")
-            elif len(parts) == 5:
-                if parts[1] in ["*","_"]:
-                    parts[1] = str(v_length)
-                if parts[2] in ["*","_"]:
-                    parts[2] = str(v_pool)
-                if parts[3] in ["*","_"]:
-                    parts[3] = str(v_qty)
-                try:
-                    print("\n".join(gen_password(int(parts[1]),pools.get(parts[2],parts[2]),int(parts[3]),int(parts[4]))))
-                except ValueError:
-                    print("non int input val.")
-            else:
-                print("invalid use of generate.")
+            parts = ["",str(v_length),str(v_pool),str(v_qty),str(v_lpm)]
+            p = i.split(" ")
+            parts = [(p[j] if j < len(p) else parts[j]) for j in range(len(parts))]
+            if parts[1] in ["*","_"]:
+                parts[1] = str(v_length)
+            if parts[2] in ["*","_"]:
+                parts[2] = str(v_pool)
+            if parts[3] in ["*","_"]:
+                parts[3] = str(v_qty)
+            try:
+                paswd = gen_password(int(parts[1]),pools.get(parts[2],parts[2]),int(parts[3]),int(parts[4]))
+                print("\n".join(paswd))
+                last_pass = paswd
+            except ValueError:
+                print("non int input val.")
 
         elif i.startswith(("l","length")):
             parts = i.split(" ")
@@ -107,6 +89,21 @@ def repl():
             parts = i.split(" ")[1:]
             print(f"password strength is: {pass_strength(parts[0])}")
 
+        elif i.startswith(("C","coppy")):
+            parts = i.split(" ")
+            if not (last_pass is None):
+                if len(last_pass) == 1:
+                    copy(last_pass[0])
+                elif len(parts) > 1:
+                    try:
+                        copy("\n".join([last_pass[int(parts[j + 1])] for j in range(len(parts) - 1)]))
+                    except ValueError:
+                        print("must use int's for copy indexing.")
+                else:
+                    copy("\n".join(last_pass))
+            else:
+                print("no password to copy. run g to generate one.")
+
         elif i.startswith(("c","cls","clear")):
             os.system("cls")
 
@@ -120,6 +117,7 @@ cmds (how to run - parts - what it does):
 [ p / pool ] [ str ] - sets the pool of chars to the str or a premade pack [a-z, nums, special].
 [ q / qty / qauntity ] [ int ] - sets the ammount of passwords gened by generate. 
 [ s / strength ] [ str ] - shows the numerical strength of a password.
+[ C / coppy ] [ int ] ... - coppies the last generated password, or if it was multiple all of them or spciffic index's
 [ c / cls / clear ] - clears the screen.
 [ ? / h / help ] - shows this help menu.
             """)
