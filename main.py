@@ -4,6 +4,47 @@ pools = {"a-z":"qwertyuiopasdfghjklzxcvbnm","A-Z":"QWERTYUIOPASDFGHJKLZXCVBNM","
 pools["special"] += '"'
 pools["all_chars"] = pools["a-z"] + pools["A-Z"] + pools["num"] + pools["special"]
 
+def finput(i:str,flags:list[str],fs:str="--",empty:str="_",orgo:bool=False) -> list[str]:
+    if orgo:
+        parts = i.split(" ")
+        out = {k:empty for k in flags}
+        p = 0
+        q = None
+        for j in parts:
+            if j.startswith(fs):
+                q = p
+                p = flags.index(j[len(fs):])
+            else:
+                if p >= len(flags):
+                    print("too many values.")
+                    break
+                out[flags[p]] = j
+                p += 1
+                if not q is None:
+                    p = q
+                    q = None
+        out = [v for v in out.values()]
+    else:
+        parts = i.split(" ")
+        out = [empty] * len(flags)
+        p = 0
+        for j in parts:
+            if j.startswith(fs):
+                p = flags.index(j[len(fs):])
+            else:
+                if p >= len(out):
+                    print("too many values.")
+                    break
+                out[p] = j
+                p += 1
+
+    return out
+
+out = finput("g 4 --qty 3 1",["name","length","pool","qty","lpm"])
+print(out)
+out = finput("g 4 --qty 3 1 0 0 0",["name","length","pool","qty","lpm"],orgo=True)
+print(out)
+
 def copy(n:str) -> None:
     pyperclip.copy(n)
 
@@ -41,20 +82,21 @@ def repl():
     v_pool = pools["all_chars"]
     v_qty = 1
     v_lpm = 0
+    v_orgo = False
     last_pass = None
     while True:
         i = input("> ")
 
         if i.startswith(("g","generate")):
-            parts = ["",str(v_length),str(v_pool),str(v_qty),str(v_lpm)]
-            p = i.split(" ")
-            parts = [(p[j] if j < len(p) else parts[j]) for j in range(len(parts))]
+            parts = finput(i,["name","length","pool","qty","lpm"],orgo=v_orgo)
             if parts[1] in ["*","_"]:
                 parts[1] = str(v_length)
             if parts[2] in ["*","_"]:
                 parts[2] = str(v_pool)
             if parts[3] in ["*","_"]:
                 parts[3] = str(v_qty)
+            if parts[4] in ["*","_"]:
+                parts[4] = str(v_lpm)
             try:
                 paswd = gen_password(int(parts[1]),pools.get(parts[2],parts[2]),int(parts[3]),int(parts[4]))
                 print("\n".join(paswd))
@@ -85,7 +127,7 @@ def repl():
             except ValueError:
                 print("not int input")
 
-        elif i.startswith(("s","strength")):
+        elif i.startswith(("s ","strength")):
             parts = i.split(" ")[1:]
             print(f"password strength is: {pass_strength(parts[0])}")
 
@@ -104,6 +146,23 @@ def repl():
             else:
                 print("no password to copy. run g to generate one.")
 
+        elif i.startswith(("oi","orgo","organized inputs")):
+            parts = i.split(" ")
+            if len(parts) == 1:
+                v_orgo = not v_orgo
+            elif len(parts) == 2:
+                v_orgo = True if (parts[1].lower() in ["true","t","y"]) else (False if (parts[1].lower() in ["false","f","n"]) else not v_orgo)
+            else:
+                print("too many arguments, use 0 to toggle or 1 to specify state.")
+
+        elif i.startswith(("sd","show defaults")):
+            print("defaults: ")
+            print(f"{v_length=}")
+            print(f"{v_pool=}")
+            print(f"{v_qty=}")
+            print(f"{v_lpm=}")
+            print(f"{v_orgo=}")
+
         elif i.startswith(("c","cls","clear")):
             os.system("cls")
 
@@ -117,7 +176,8 @@ cmds (how to run - parts - what it does):
 [ p / pool ] [ str ] - sets the pool of chars to the str or a premade pack [a-z, nums, special].
 [ q / qty / qauntity ] [ int ] - sets the ammount of passwords gened by generate. 
 [ s / strength ] [ str ] - shows the numerical strength of a password.
-[ C / coppy ] [ int ] ... - coppies the last generated password, or if it was multiple all of them or spciffic index's
+[ C / coppy ] [ int ] ... - coppies the last generated password, or if it was multiple all of them or spciffic index's.
+[ oi / orgo / organized inputs ] [ / str ] - toggles or sets the organization of inputs. (on is flags skip, off is flags move position).
 [ c / cls / clear ] - clears the screen.
 [ ? / h / help ] - shows this help menu.
             """)
